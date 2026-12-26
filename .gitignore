@@ -1,0 +1,69 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+ENV/
+
+# Terraform Artifacts & Local State
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfstate.backup
+**/terraform.tfvars
+**/*.tfvars.json
+**/*.auto.tfvars.json
+**/*.tfplan
+aws/terraform/lambda_bundle.zip
+aws/lambda_functions/dashboard_api/dashboard_api.zip
+
+# Generated Cloudflare bundle (deploy.sh rebuilds it from cloudflare/index.html
+# and cloudflare/app.js before Terraform applies the Worker).
+cloudflare/worker.js
+
+# Build, Dist & Temporary Files
+dist/
+build/
+package/
+**/package/
+tools/tmp/
+tools/python/
+tools/terraform/
+tools/terraform.zip
+
+# OS & Editor Specifics
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+.env
+.env.*
+
+# Keep the user-facing deployment scripts in GitHub.
+!deploy.sh
+!destroy.sh
+
+# Keep only the helper scripts called by deploy.sh or destroy.sh.
+/scripts/*
+!/scripts/provision_dashboard.py
+!/scripts/purge_s3_buckets.py
+!/scripts/verify_cleanup.py
+
+# Local research experiments and their outputs are not part of the deployable project.
+/research/
+
+# Local copy of the previous Git history, kept outside the new repository.
+/.git-history-backup/
+
+# Research-oriented test suite removed from the project tree.
+/tests/
+
+# Keep only the main README in Markdown.
+*.md
+!README.md

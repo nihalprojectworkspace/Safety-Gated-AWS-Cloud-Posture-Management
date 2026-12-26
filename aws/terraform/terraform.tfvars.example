@@ -1,0 +1,65 @@
+# ==============================================================================
+# CSPM Terraform Configuration Template
+# Copy this file to terraform.tfvars and populate your own environment values.
+# DO NOT commit terraform.tfvars or *.tfstate to version control.
+# ==============================================================================
+
+# Operational Mode
+# Set to true to automatically remediate non-compliant resources.
+# When false, findings are reported and audited without applying mutations.
+enable_remediation = false
+
+# Notification Configuration
+# An SNS topic is created and sends alert notifications to this email address.
+# You must confirm the subscription link received in your inbox after deployment.
+alert_email = "security-alerts@example.com"
+
+# Cloudflare Dashboard Configuration
+# Obtain your 32-character Account ID from the Cloudflare Dashboard URL or Overview.
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+
+# Cloudflare API Token with "Workers Scripts: Edit" permissions
+cloudflare_api_token = "replace_with_your_cloudflare_api_token"
+
+# Your Cloudflare Workers dev subdomain (without .workers.dev suffix)
+workers_subdomain = "my-company"
+
+# Name of the Cloudflare Worker script
+worker_name = "cspm-dashboard"
+
+# Dashboard Authentication
+# Login username for the web interface
+dashboard_username = "admin"
+
+# Salted PBKDF2-SHA256 password verifier.
+# Generate this offline using:
+#   python scripts/provision_dashboard.py --output aws/terraform/dashboard.auto.tfvars.json
+# Note: If generated via provision_dashboard.py to dashboard.auto.tfvars.json,
+# Terraform will automatically load it, and this line can remain commented out.
+# dashboard_password_verifier = "pbkdf2_sha256$100000$..."
+
+# Access & Break-Glass Controls
+# Exact IAM operator ARN permitted to retain and inspect audit evidence (replace 123456789012 with your AWS Account ID)
+audit_retention_operator_arn = "arn:aws:iam::123456789012:user/security-admin"
+
+# Principals that should never be modified or locked out by remediation logic
+never_touch_principals = [
+  "arn:aws:iam::123456789012:user/break-glass-admin"
+]
+
+# Scoped Targets (Resource Whitelists)
+# Explicit ARNs approved for remediation mutations. Keep empty for dry-run/detection.
+protected_resources = []
+
+mutation_resource_scopes = {
+  iam_key       = []
+  role_trust    = []
+  secret_policy = []
+}
+
+# Trusted external accounts / services allowed in IAM role trust policies
+trusted_principals = {
+  AWS       = []
+  Service   = []
+  Federated = []
+}

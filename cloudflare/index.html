@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Findings and Investigations | CSPM</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a09;
+      --panel: #131410;
+      --panel-hover: #191c14;
+      --panel-alt: #0e100c;
+      --line: #2e3025;
+      --line-subtle: #23251c;
+      --text: #eeeee5;
+      --text-bright: #ffffff;
+      --muted: #999b8c;
+      --muted-dark: #6e7062;
+      --yellow: #e6bb48;
+      --yellow-soft: rgba(230, 187, 72, 0.12);
+      --yellow-border: rgba(230, 187, 72, 0.28);
+      --blue: #91cfff;
+      --blue-soft: rgba(145, 207, 255, 0.12);
+      --green: #8ddeaa;
+      --green-soft: rgba(141, 222, 170, 0.12);
+      --red: #ff9292;
+      --red-soft: rgba(255, 146, 146, 0.12);
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Custom dark scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #383a2d #090a09;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090a09;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #383a2d;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #505341;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 var(--font-sans);
+      background-image: 
+        radial-gradient(ellipse at 50% 0%, rgba(207, 171, 73, 0.05) 0%, transparent 60%);
+      min-height: 100vh;
+    }
+
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--yellow);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      max-width: 1560px;
+      margin: auto;
+      padding: 34px 36px 60px;
+    }
+
+    /* Header */
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 34px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #cfab49;
+      font-weight: 650;
+      letter-spacing: 2px;
+      font-size: 13px;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 34px;
+      border: 1px solid #8f7127;
+      border-radius: 8px 8px 13px 13px;
+      font-size: 16px;
+      letter-spacing: 0;
+      color: var(--yellow);
+      background: rgba(230, 187, 72, 0.06);
+    }
+    .buttons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .buttons form { margin: 0; }
+
+    .btn {
+      border: 1px solid #3c3e30;
+      background: #1b1d16;
+      color: #e3e4d7;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-weight: 550;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:hover {
+      background: #24271d;
+      border-color: #555845;
+      color: #ffffff;
+    }
+    .btn.primary {
+      background: #bc9429;
+      color: #100f08;
+      border-color: #d0ab42;
+      font-weight: 600;
+      box-shadow: 0 2px 10px rgba(188, 148, 41, 0.2);
+    }
+    .btn.primary:hover {
+      background: #d4a933;
+      border-color: #ebd068;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+      pointer-events: none;
+    }
+
+    /* Heading */
+    .heading {
+      margin-bottom: 28px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.8px;
+      margin: 0 0 8px;
+      color: var(--text-bright);
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 13.5px;
+      max-width: 900px;
+    }
+
+    /* Stats Grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .health-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .health-summary {
+      padding: 12px 15px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 20px 22px;
+      border-radius: 10px;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .stat:hover {
+      border-color: #454738;
+      transform: translateY(-1px);
+    }
+    .stat::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20px;
+      width: 32px;
+      height: 3px;
+      background: var(--tone);
+      border-radius: 0 0 3px 3px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+      color: var(--text-bright);
+    }
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tone);
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px var(--tone);
+    }
+    .escalated { --tone: var(--yellow); }
+    .skipped   { --tone: var(--blue); }
+    .fixed     { --tone: var(--green); }
+    .failed    { --tone: var(--red); }
+    .other     { --tone: #a8aaa0; }
+
+    /* Cards / Audits */
+    .audit {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.01);
+      flex-wrap: wrap;
+    }
+    .toolbar-title-group h2 {
+      font-size: 16px;
+      margin: 0 0 4px;
+      font-weight: 600;
+      color: var(--text-bright);
+    }
+    .toolbar-title-group p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    #status {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+    #status.error {
+      color: var(--red);
+      font-weight: 550;
+    }
+
+    .audit-body {
+      padding: 20px 24px;
+    }
+
+    /* Filters & Inputs */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input, select {
+      border: 1px solid #3c3e31;
+      background: #0e100c;
+      color: var(--text);
+      border-radius: 7px;
+      padding: 9px 13px;
+      height: 38px;
+      font-size: 12.5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:hover, select:hover {
+      border-color: #555745;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 2px var(--yellow-soft);
+    }
+    .filters input[type="search"] {
+      width: 270px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23999b8c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 12px center;
+      padding-left: 36px;
+    }
+    input::placeholder {
+      color: #6a6c5f;
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999b8c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px;
+    }
+    option {
+      background: #131410;
+      color: #eeeee5;
+      padding: 8px;
+    }
+
+    /* Table Styles */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+      font-size: 12px;
+      min-width: 0;
+    }
+    th:nth-child(1), td:nth-child(1) { width: 19%; }
+    th:nth-child(2), td:nth-child(2) { width: 16%; }
+    th:nth-child(3), td:nth-child(3) { width: 27%; }
+    th:nth-child(4), td:nth-child(4) { width: 19%; }
+    th:nth-child(5), td:nth-child(5) { width: 19%; }
+    th:nth-child(5), td:nth-child(5) { text-align: right; }
+    th + th, td + td { border-left: 1px solid var(--line-subtle); }
+    th {
+      text-align: left;
+      padding: 12px 10px;
+      color: #9ba08b;
+      background: #171912;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      font-weight: 600;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border-bottom: 1px solid var(--line);
+    }
+    td {
+      padding: 12px 10px;
+      border-top: 1px solid var(--line-subtle);
+      vertical-align: top;
+      line-height: 1.6;
+      max-width: none;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    .evidence-detail-row > td {
+      width: auto !important;
+      padding: 0;
+      border-left: 0;
+      background: #10120d;
+    }
+    .evidence-panel {
+      padding: 16px;
+      border-top: 1px solid var(--line);
+      text-align: left;
+    }
+    .evidence-panel h3 {
+      margin-top: 0;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .evidence-facts,
+    .evidence-signal-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+      gap: 4px 14px;
+    }
+    .evidence-facts p,
+    .evidence-signal-fields p {
+      margin: 3px 0;
+      overflow-wrap: anywhere;
+    }
+    .evidence-interpretation,
+    .evidence-empty {
+      margin: 10px 0;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .evidence-archive-link {
+      margin: 14px 0 0;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .evidence-archive-link a {
+      color: var(--blue);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .evidence-signal-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .evidence-signal,
+    .evidence-history-item {
+      min-width: 0;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-alt);
+    }
+    .evidence-signal-kind {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--yellow);
+      overflow-wrap: anywhere;
+    }
+    .evidence-history-item summary {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .evidence-toggle {
+      max-width: 100%;
+      margin-top: 7px;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--panel-alt);
+      color: var(--blue);
+      font: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .evidence-toggle:hover,
+    .evidence-toggle:focus-visible {
+      border-color: var(--blue);
+      outline: none;
+    }
+    tbody tr {
+      transition: background 0.15s ease;
+    }
+    tbody tr:hover {
+      background: #181a13;
+    }
+    td:first-child {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      color: #aeb19f;
+      border-left: 3px solid var(--tone);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--tone);
+      background: color-mix(in srgb, var(--tone) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+      white-space: nowrap;
+    }
+    .badge::before {
+      content: "";
+      height: 5px;
+      width: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 5px currentColor;
+    }
+
+    /* Verdict Badges */
+    .badge.verdict {
+      display: inline-flex;
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+      --tone: var(--blue);
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .evidence-verdict-button {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    .evidence-verdict-button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .badge.verdict-activity_observed { --tone: var(--red); }
+    .badge.verdict-inconclusive { --tone: var(--yellow); }
+    .badge.verdict-no_activity_observed,
+    .badge.verdict-clear { --tone: var(--green); }
+    .badge.verdict-pending { --tone: var(--blue); }
+    .badge.verdict-not_applicable,
+    .badge.verdict-not_assessed { --tone: #8d9082; }
+
+    .telemetry-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 3px 0;
+    }
+    .activity-alert {
+      color: var(--red);
+      font-weight: 600;
+      font-size: 11px;
+      margin: 6px 0;
+      padding: 6px 10px;
+      background: var(--red-soft);
+      border: 1px solid rgba(255, 146, 146, 0.25);
+      border-radius: 5px;
+      line-height: 1.4;
+    }
+
+    .resource {
+      font-family: var(--font-mono);
+      color: #d4d7c5;
+      font-size: 11.5px;
+    }
+    .service {
+      font-weight: 600;
+      color: #e2e6d3;
+    }
+
+    /* Details and Panels */
+    details {
+      margin: 8px 0;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #0f110c;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    details[open] {
+      background: #11130d;
+      border-color: #3b3d2f;
+    }
+    details details {
+      margin: 8px 0;
+      padding: 9px 12px;
+      border: 1px solid #292c20;
+      border-radius: 6px;
+      background: #141710;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--blue);
+      font-weight: 550;
+      font-size: 12px;
+      padding: 2px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      transition: color 0.15s ease;
+    }
+    summary:hover {
+      color: #b8e0ff;
+    }
+    .follow-finding > summary {
+      display: inline-flex;
+      margin: 8px 0 2px;
+      padding: 8px 12px;
+      border: 1px solid var(--yellow-border);
+      border-radius: 6px;
+      background: var(--yellow-soft);
+      color: var(--yellow);
+      font-weight: 600;
+    }
+    .follow-finding > summary:hover {
+      border-color: var(--yellow);
+      background: rgba(230, 187, 72, .2);
+      color: #ffe08a;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary::before {
+      content: "▸";
+      display: inline-block;
+      font-size: 11px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+      margin-right: 2px;
+    }
+    details[open] > summary::before {
+      transform: rotate(90deg);
+      color: var(--yellow);
+    }
+    details p {
+      margin: 6px 0;
+      font-size: 12px;
+      color: #c9ccbe;
+      line-height: 1.5;
+    }
+    details p strong {
+      color: #999b8c;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    details a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    details a:hover {
+      text-decoration: underline;
+      color: #bfe3ff;
+    }
+    details .btn {
+      margin: 10px 0;
+    }
+
+    /* Structured signal cards in investigations */
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+    }
+    li {
+      background: #151811;
+      border: 1px solid #26291e;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+    li strong {
+      color: #eeeee5;
+      font-size: 12.5px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    h3 {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin: 14px 0 8px;
+      color: #d6d9c8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Health & Observation sub-items */
+    .health-job-card,
+    #integrity-health details > div {
+      background: #161812;
+      border: 1px solid #292c20;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+
+    .job-link,
+    #integrity-health a {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 2px 0 8px;
+      padding: 7px 11px;
+      border: 1px solid var(--yellow-border);
+      border-radius: 6px;
+      background: var(--yellow-soft);
+      color: var(--yellow);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .job-link:hover,
+    #integrity-health a:hover {
+      background: rgba(230, 187, 72, .2);
+      border-color: var(--yellow);
+      color: #ffe08a;
+      transform: translateY(-1px);
+    }
+    #integrity-health > p { color: var(--muted); }
+    .activity-stat { --tone: var(--red); }
+    .inconclusive-stat { --tone: var(--yellow); }
+
+    .stale-health {
+      background: var(--red-soft);
+      border: 1px solid rgba(255, 146, 146, 0.3);
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: var(--red);
+      font-weight: 550;
+      margin-bottom: 14px;
+    }
+
+    /* Empty and Footer */
+    .empty {
+      padding: 56px 24px;
+      text-align: center;
+      color: #999f8c;
+      font-size: 13.5px;
+    }
+    .foot {
+      padding: 16px 24px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    /* Responsive */
+    @media (max-width: 950px) {
+      .shell { padding: 20px 16px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .filters input[type="search"] { width: 100%; }
+      .filters select { max-width: 100%; flex: 1 1 140px; }
+      .top { gap: 14px; }
+      .btn { padding: 9px 13px; }
+      h1 { font-size: 24px; }
+      .stat { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">◇</span>
+        <span>CSPM</span>
+      </div>
+      <div class="buttons">
+        <button id="refresh" class="btn primary">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          Refresh
+        </button>
+        <form action="/logout" method="post">
+          <button class="btn" type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="heading">
+      <h1>Findings and investigations</h1>
+      <p class="subtitle">Continuous detection, automated remediation, historical evidence analysis, and WORM-verified audit trails. Activity signals require human review; they do not prove compromise.</p>
+    </section>
+
+    <!-- Row 1: Remediation Outcomes -->
+    <section class="stats" aria-label="Remediation outcomes in filtered findings">
+      <div class="stat escalated">
+        <strong id="count-escalated">—</strong>
+        <span class="label"><span class="dot"></span>Escalation</span>
+      </div>
+      <div class="stat skipped">
+        <strong id="count-skipped">—</strong>
+        <span class="label"><span class="dot"></span>Skipped</span>
+      </div>
+      <div class="stat fixed">
+        <strong id="count-fixed">—</strong>
+        <span class="label"><span class="dot"></span>Fixed</span>
+      </div>
+      <div class="stat failed">
+        <strong id="count-failed">—</strong>
+        <span class="label"><span class="dot"></span>Error</span>
+      </div>
+    </section>
+
+    <!-- Row 2: Investigation Telemetry -->
+    <section class="stats" aria-label="Investigations in filtered findings">
+      <div class="stat activity-stat">
+        <strong id="count-activity">—</strong>
+        <span class="label"><span class="dot"></span>Activity observed</span>
+      </div>
+      <div class="stat inconclusive-stat">
+        <strong id="count-inconclusive">—</strong>
+        <span class="label"><span class="dot"></span>Inconclusive</span>
+      </div>
+      <div class="stat other">
+        <strong id="count-pending">—</strong>
+        <span class="label"><span class="dot"></span>Investigation pending</span>
+      </div>
+      <div class="stat skipped">
+        <strong id="count-signals">—</strong>
+        <span class="label"><span class="dot"></span>Signals sampled in latest assessments</span>
+      </div>
+    </section>
+
+    <!-- Deployment Integrity Health Card -->
+    <section class="audit">
+      <div class="toolbar">
+        <div class="toolbar-title-group">
+          <h2>Deployment integrity health</h2>
+          <p>Pending-work index traversal, outbox delivery assurance, and pipeline execution status</p>
+        </div>
+      </div>
+      <div class="audit-body">
+        <div id="integrity-health" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Finding History Table Card -->
+    <section class="audit">
+      <div class="toolbar">
+        <div class="toolbar-title-group">
+          <h2>Finding history</h2>
+          <p id="status" role="status" aria-live="polite">Loading records…</p>
+        </div>
+        <div class="filters">
+          <input id="search" type="search" placeholder="Search findings, callers, IDs, signals" aria-label="Search findings, callers, IDs, signals">
+          <select id="filter" aria-label="Filter by outcome">
+            <option value="all">All outcomes</option>
+            <option value="escalated">Escalation</option>
+            <option value="skipped">Skipped</option>
+            <option value="fixed">Fixed</option>
+            <option value="failed">Error</option>
+            <option value="external">Resolved externally</option>
+            <option value="unknown">Unknown posture</option>
+            <option value="other">Pending / other</option>
+          </select>
+          <select id="evidence-filter" aria-label="Evidence verdict">
+            <option value="all">All evidence verdicts</option>
+            <option value="ACTIVITY_OBSERVED">Activity observed</option>
+            <option value="NO_ACTIVITY_OBSERVED">No activity observed</option>
+            <option value="INCONCLUSIVE">Inconclusive</option>
+            <option value="CLEAR">Clear</option>
+            <option value="PENDING">Waiting for evidence</option>
+            <option value="NOT_APPLICABLE">Not applicable</option>
+            <option value="NOT_ASSESSED">Not assessed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Service</th>
+              <th>Resource</th>
+              <th>Remediation status</th>
+              <th>Evidence verdict</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+
+      <div id="empty" class="empty" hidden>No records found.</div>
+
+      <footer class="foot">
+        <button id="load-more" class="btn" hidden>Load more findings</button>
+        <span id="shown">Waiting for records</span>
+        <span>Paged findings | Newest remediation decision first</span>
+      </footer>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
