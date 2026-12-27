@@ -171,11 +171,32 @@ fi
 # Set dummy username if missing
 export TF_VAR_dashboard_username="${TF_VAR_dashboard_username:-admin}"
 
-# Run terraform destroy with live terminal streaming
-(
+# Run terraform destroy with live terminal streaming. CloudTrail may deliver an
+# in-flight log object after the pre-destroy purge; if that makes bucket deletion
+# fail, purge the owned buckets again and retry the remaining Terraform destroy.
+run_terraform_destroy() (
   cd "$TF_DIR"
   terraform destroy -auto-approve
 )
+
+if ! run_terraform_destroy; then
+  echo ""
+  echo -e "${YELLOW}Terraform destroy did not complete. Rechecking and purging the CSPM S3 buckets before one retry...${NC}"
+  echo -e "${YELLOW}Waiting briefly for any in-flight CloudTrail delivery to settle.${NC}"
+  sleep 30
+
+  if ! "$PYTHON_BIN" "$ROOT_DIR/scripts/purge_s3_buckets.py" --account "$ACCOUNT_ID" --region "us-east-1"; then
+    echo -e "${RED}S3 retry purge failed. Resolve the reported bucket or permission issue, then run destroy.sh again.${NC}" >&2
+    exit 1
+  fi
+
+  echo ""
+  echo -e "${CYAN}Retrying Terraform destroy once...${NC}"
+  if ! run_terraform_destroy; then
+    echo -e "${RED}Terraform destroy still failed after the S3 cleanup retry. Review the Terraform error above and rerun destroy.sh after resolving it.${NC}" >&2
+    exit 1
+  fi
+fi
 
 # Clean up temporary verifier if created
 if [ "$CREATED_TEMP_VERIFIER" = true ]; then
