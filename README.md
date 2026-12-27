@@ -13,7 +13,7 @@ Install these tools and have access to the accounts you intend to use:
 - **An alert email address**. Confirm the SNS subscription message sent during deployment before expecting email notifications.
 - A protected operator and break-glass IAM identity. Their ARNs are required so CSPM can avoid modifying them.
 
-The deployment script asks for a dashboard username and password and a Cloudflare API token. The password is converted locally into a salted PBKDF2 verifier; the plaintext password is not stored in Terraform configuration.
+The deployment script asks for a dashboard username and password and a Cloudflare API token. The password is converted locally into a salted PBKDF2 verifier; the plaintext password is not stored in Terraform configuration. The Cloudflare token is passed to Terraform through the process environment and is not written into `terraform.tfvars`.
 
 ## Clone the repository
 
@@ -56,9 +56,20 @@ chmod +x deploy.sh
 
 ### What `deploy.sh` asks and does
 
-The script checks for Terraform and Python, builds the Cloudflare Worker bundle and dashboard API package, asks for dashboard credentials and a Cloudflare token, initializes Terraform, and shows a Terraform plan. Type `DEPLOY` only after reviewing the plan. Any other input cancels the apply.
+The script checks for Terraform and Python and reports whether the AWS CLI can identify the current account. It then builds the Cloudflare Worker bundle and dashboard API package, asks for dashboard credentials and a Cloudflare API token, and initializes Terraform.
 
-If `aws/terraform/terraform.tfvars` does not exist, the script asks for the alert email, Cloudflare account ID, Workers subdomain, Worker name, audit operator ARN, break-glass ARN, and whether remediation should be enabled. It creates that local file. If the file already exists, the script does not replace it; fill in and review it before running the deploy script.
+If `aws/terraform/terraform.tfvars` does not exist, the script interactively creates it. It asks for:
+
+- Alert email, Cloudflare account ID and Workers subdomain.
+- Worker name (defaults to `cspm-dashboard`), audit-retention operator ARN, and never-touch/break-glass ARN (defaults to the operator ARN).
+- Whether automated remediation writes should be enabled. The default is **No**.
+- Zero or more protected resource ARNs or patterns.
+- Zero or more mutation scopes. For each, choose IAM access key, role trust, or secret policy, then enter the corresponding ARN or pattern.
+- Zero or more trusted principals. For each, choose AWS, Service, or Federated, then enter its ARN, account, or service name.
+
+The list prompts accept upper- or lowercase choices and repeat until you answer `N` or press Enter. The script writes the selected values to the ignored `terraform.tfvars` file. It does not ask for a Cloudflare token in that file.
+
+If `terraform.tfvars` already exists, the script leaves it unchanged and does not repeat those configuration prompts. Review or edit that file yourself before deploying updated scopes or other Terraform settings. The script then creates and displays a Terraform plan. Type the exact word `DEPLOY` to apply it; any other input aborts. It removes the temporary plan file when it exits.
 
 After a successful apply, open the printed dashboard URL and confirm the SNS email subscription.
 
@@ -167,8 +178,3 @@ chmod +x destroy.sh
 ```
 
 The destroy script requires AWS CLI credentials and permissions to purge the owned locked buckets, including `s3:BypassGovernanceRetention`, plus Terraform and Python. It also needs the Cloudflare API token so Terraform can remove the Worker. It reports remaining resources if verification finds any.
-
-## GitHub and local files
-
-The `.gitignore` excludes Terraform state/plans, `terraform.tfvars`, generated verifier files, local environment secrets, caches, and generated deployment bundles. The deployment scripts `deploy.sh` and `destroy.sh` are intentionally included in the repository. Before pushing, inspect `git status` and confirm no credentials, Terraform state, or local variable files are staged.
-
