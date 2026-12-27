@@ -73,39 +73,6 @@ If `terraform.tfvars` already exists, the script leaves it unchanged and does no
 
 After a successful apply, open the printed dashboard URL and confirm the SNS email subscription.
 
-## Configure the playbooks
-
-Edit the ignored local file `aws/terraform/terraform.tfvars`. Do not commit it. Start with `aws/terraform/terraform.tfvars.example` and replace each placeholder with values from your own AWS account. The values below are illustrative only.
-
-```hcl
-enable_remediation = true
-
-protected_resources = [
-  "arn:aws:iam::ACCOUNT_ID:user/EXAMPLE_KEY_USER",
-  "arn:aws:iam::ACCOUNT_ID:role/EXAMPLE_ROLE",
-  "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:example/demo-secret-*",
-]
-
-mutation_resource_scopes = {
-  iam_key       = ["arn:aws:iam::ACCOUNT_ID:user/EXAMPLE_KEY_USER"]
-  role_trust    = ["arn:aws:iam::ACCOUNT_ID:role/EXAMPLE_ROLE"]
-  secret_policy = ["arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:example/demo-secret-*"]
-}
-
-trusted_principals = {
-  AWS       = ["arn:aws:iam::ACCOUNT_ID:user/EXAMPLE_TRUSTED_PRINCIPAL"]
-  Service   = []
-  Federated = []
-}
-
-used_key_policy = "review"
-```
-
-`protected_resources` permits CSPM to assess an exact target. `mutation_resource_scopes` separately gives the remediation Lambda permission to write to that target. Configure both for each playbook. For IAM keys, scope the **user ARN**, not only an access-key ARN. Secrets Manager appends a generated suffix to the secret ARN, so the `-*` pattern covers that suffix; verify the full ARN in Secrets Manager before applying.
-
-Keep the deployment operator and break-glass identities in `never_touch_principals`. Keep `approved_exceptions` limited to resources CSPM should ignore. Do not add targets you want changed to either exclusion. A resource tag `AutoRemediate=false` also causes manual review.
-
-After changing `terraform.tfvars`, run `deploy.sh` again so the configuration is applied. The script displays a plan before applying it.
 
 ### Playbook 1: IAM access key
 
